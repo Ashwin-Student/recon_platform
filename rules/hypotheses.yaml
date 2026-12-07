@@ -1,0 +1,40 @@
+rules:
+  - id: API_DOCS_EXPOSED
+    title: "Exposed API Specification / Swagger Documentation"
+    category: "Information Disclosure"
+    confidence: 0.85
+    path_regex: "(?i)(/swagger|/api-docs|/openapi\\.json|/v2/api-docs|/v3/api-docs|/graphql)"
+    status_codes: [200]
+    rationale: "Publicly accessible API schemas reveal undocumented routes, parameter types, and authentication expectations for manual security review."
+
+  - id: DEBUG_ACTUATOR_EXPOSED
+    title: "Exposed Diagnostic or Actuator Endpoint"
+    category: "Security Misconfiguration"
+    confidence: 0.90
+    path_regex: "(?i)(/actuator|/metrics|/debug|/healthz|/env|/server-status)"
+    status_codes: [200]
+    rationale: "Diagnostic endpoints on production hosts often leak environment configuration, internal routes, or runtime telemetry."
+
+  - id: IDOR_CANDIDATE_PARAMS
+    title: "Object Identifier Parameter Detected (IDOR Review Candidate)"
+    category: "Broken Access Control"
+    confidence: 0.65
+    param_regex: "(?i)^(id|user_id|account_id|order_id|profile_id|doc_id|invoice_id|uuid)$"
+    status_codes: [200, 401, 403]
+    rationale: "Endpoint accepts direct object reference parameters; verify horizontal and vertical authorization enforcement."
+
+  - id: SSRF_REDIRECT_PARAMS
+    title: "URL or Redirect Parameter Detected (SSRF / Open Redirect Review)"
+    category: "Server-Side Request Forgery"
+    confidence: 0.70
+    param_regex: "(?i)^(url|uri|redirect|redirect_uri|next|dest|destination|callback|return_url|webhook|fetch)$"
+    status_codes: [200, 301, 302, 307]
+    rationale: "Endpoint accepts a URL or navigation target parameter; audit allowlist validation and server-side fetch restrictions."
+
+  - id: ADMIN_PORTAL_SURFACE
+    title: "Administrative Interface Reachable"
+    category: "Access Control"
+    confidence: 0.75
+    path_regex: "(?i)(/admin|/administrator|/wp-admin|/dashboard|/internal|/console)"
+    status_codes: [200, 401, 403]
+    rationale: "Administrative portal is network-reachable; review MFA enforcement, IP restrictions, and session hardening."

@@ -51,3 +51,31 @@ class AssetResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class DiffEventResponse(BaseModel):
+    id: int
+    event_type: str
+    target: str
+    previous_value: Optional[str]
+    new_value: Optional[str]
+    detected_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class HypothesisResponse(BaseModel):
+    id: int
+    endpoint_id: int
+    rule_id: str
+    title: str
+    category: str
+    confidence: float
+    rationale: str
+    status: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class HypothesisStatusUpdate(BaseModel):
+    status: str = Field(..., pattern="^(open|verified|false_positive)$")

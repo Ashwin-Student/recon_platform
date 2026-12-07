@@ -6,15 +6,16 @@ from typing import List
 from app.database import engine, get_db, Base, SessionLocal
 from app import models, schemas
 from app.core.scope import is_in_scope
+from app.core.diff import process_scan_with_diff
+from app.core.hypotheses import evaluate_program_hypotheses
 from app.scanners.runner import execute_recon_pipeline
-from app.scanners.parsers import ingest_recon_results
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Recon & Vulnerability Triage Platform", version="0.2.0")
+app = FastAPI(title="Recon & Vulnerability Triage Platform", version="0.3.0")
 
 @app.get("/health")
 def health_check():
@@ -57,8 +58,14 @@ async def _background_scan_task(program_id: int, seed_targets: List[str], passiv
             rate_limit=program.max_rate_limit,
             passive_discovery=passive_discovery,
         )
-        summary = ingest_recon_results(db, program.id, raw_results)
-        logger.info("Completed scan for program %s: %s", program.id, summary)
+        diff_summary = process_scan_with_diff(db, program.id, raw_results)
+        new_hypotheses = evaluate_program_hypotheses(db, program.id)
+        logger.info(
+            "Completed scan for program %s: %s | hypotheses_created=%d",
+            program.id,
+            diff_summary,
+            new_hypotheses,
+        )
     except Exception:
         logger.exception("Recon scan failed for program %s", program_id)
     finally:
@@ -90,3 +97,41 @@ def list_program_assets(program_id: int, db: Session = Depends(get_db)):
     if not program:
         raise HTTPException(status_code=404, detail="Program not found")
     return db.query(models.Asset).filter(models.Asset.program_id == program_id).all()
+
+@app.get("/api/v1/programs/{program_id}/diffs", response_model=List[schemas.DiffEventResponse])
+def list_program_diffs(program_id: int, db: Session = Depends(get_db)):
+    program = db.query(models.Program).filter(models.Program.id == program_id).first()
+    if not program:
+        raise HTTPException(status_code=404, detail="Program not found")
+    return (
+        db.query(models.DiffEvent)
+        .filter(models.DiffEvent.program_id == program_id)
+        .order_by(models.DiffEvent.detected_at.desc())
+        .all()
+    )
+
+@app.get("/api/v1/programs/{program_id}/hypotheses", response_model=List[schemas.HypothesisResponse])
+def list_program_hypotheses(program_id: int, db: Session = Depends(get_db)):
+    program = db.query(models.Program).filter(models.Program.id == program_id).first()
+    if not program:
+        raise HTTPException(status_code=404, detail="Program not found")
+    return (
+        db.query(models.Hypothesis)
+        .filter(models.Hypothesis.program_id == program_id)
+        .order_by(models.Hypothesis.confidence.desc())
+        .all()
+    )
+
+@app.patch("/api/v1/hypotheses/{hypothesis_id}", response_model=schemas.HypothesisResponse)
+def update_hypothesis_status(
+    hypothesis_id: int,
+    payload: schemas.HypothesisStatusUpdate,
+    db: Session = Depends(get_db),
+):
+    hyp = db.query(models.Hypothesis).filter(models.Hypothesis.id == hypothesis_id).first()
+    if not hyp:
+        raise HTTPException(status_code=404, detail="Hypothesis not found")
+    hyp.status = payload.status
+    db.commit()
+    db.refresh(hyp)
+    return hyp
