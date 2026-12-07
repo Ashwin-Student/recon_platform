@@ -9,13 +9,14 @@ from app.core.scope import is_in_scope
 from app.core.diff import process_scan_with_diff
 from app.core.hypotheses import evaluate_program_hypotheses
 from app.scanners.runner import execute_recon_pipeline
+from app.scanners.verifier import get_safe_tags_for_rule, run_controlled_nuclei
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Recon & Vulnerability Triage Platform", version="0.3.0")
+app = FastAPI(title="Recon & Vulnerability Triage Platform", version="0.4.0")
 
 @app.get("/health")
 def health_check():
@@ -135,3 +136,45 @@ def update_hypothesis_status(
     db.commit()
     db.refresh(hyp)
     return hyp
+
+@app.post("/api/v1/hypotheses/{hypothesis_id}/verify", response_model=schemas.VerificationRunResponse)
+async def verify_hypothesis(hypothesis_id: int, db: Session = Depends(get_db)):
+    hyp = db.query(models.Hypothesis).filter(models.Hypothesis.id == hypothesis_id).first()
+    if not hyp:
+        raise HTTPException(status_code=404, detail="Hypothesis not found")
+
+    program = hyp.program
+    endpoint = hyp.endpoint
+    tags = get_safe_tags_for_rule(hyp.rule_id)
+
+    try:
+        findings = await run_controlled_nuclei(
+            target_url=endpoint.url,
+            in_scope_rules=program.in_scope_regex,
+            out_of_scope_rules=program.out_of_scope_regex,
+            tags=tags,
+            rate_limit=program.max_rate_limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+
+    if findings:
+        hyp.status = "verified"
+
+    run_record = models.VerificationRun(
+        hypothesis_id=hyp.id,
+        template_tags=tags,
+        findings_count=len(findings),
+        evidence=findings,
+    )
+    db.add(run_record)
+    db.commit()
+    db.refresh(run_record)
+    return run_record
+
+@app.get("/api/v1/hypotheses/{hypothesis_id}/verifications", response_model=List[schemas.VerificationRunResponse])
+def list_hypothesis_verifications(hypothesis_id: int, db: Session = Depends(get_db)):
+    hyp = db.query(models.Hypothesis).filter(models.Hypothesis.id == hypothesis_id).first()
+    if not hyp:
+        raise HTTPException(status_code=404, detail="Hypothesis not found")
+    return db.query(models.VerificationRun).filter(models.VerificationRun.hypothesis_id == hypothesis_id).all()

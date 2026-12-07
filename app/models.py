@@ -76,3 +76,16 @@ class Hypothesis(Base):
 
     program = relationship("Program", back_populates="hypotheses")
     endpoint = relationship("Endpoint", back_populates="hypotheses")
+    verifications = relationship("VerificationRun", back_populates="hypothesis", cascade="all, delete-orphan")
+
+class VerificationRun(Base):
+    __tablename__ = "verification_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    hypothesis_id = Column(Integer, ForeignKey("hypotheses.id"), nullable=False)
+    template_tags = Column(JSON, default=list)
+    findings_count = Column(Integer, default=0)
+    evidence = Column(JSON, default=list)  # list of {template_id, name, severity, matched_at, curl_command}
+    executed_at = Column(DateTime, default=datetime.utcnow)
+
+    hypothesis = relationship("Hypothesis", back_populates="verifications")

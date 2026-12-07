@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from datetime import datetime
 
 class ProgramCreate(BaseModel):
@@ -79,3 +79,14 @@ class HypothesisResponse(BaseModel):
 
 class HypothesisStatusUpdate(BaseModel):
     status: str = Field(..., pattern="^(open|verified|false_positive)$")
+
+class VerificationRunResponse(BaseModel):
+    id: int
+    hypothesis_id: int
+    template_tags: List[str]
+    findings_count: int
+    evidence: List[Dict[str, Any]]
+    executed_at: datetime
+
+    class Config:
+        from_attributes = True
