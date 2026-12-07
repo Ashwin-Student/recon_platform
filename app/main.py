@@ -191,3 +191,9 @@ def export_program_report(program_id: int, format: str = "json", db: Session = D
     if format.lower() in ("md", "markdown"):
         return PlainTextResponse(content=render_markdown_report(report_data), media_type="text/markdown")
     return report_data
+
+from fastapi.responses import FileResponse
+
+@app.get("/", include_in_schema=False)
+def serve_dashboard():
+    return FileResponse("app/static/index.html")

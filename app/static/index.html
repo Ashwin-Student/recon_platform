@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recon & Triage Operations Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <header class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-bold text-emerald-400 tracking-wide">RECON // TRIAGE CONSOLE</h1>
+      <p class="text-xs text-slate-400">Scope-Guardrailed Attack Surface & Vulnerability Verification Engine</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <select id="programSelect" onchange="loadProgramData()" class="bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm"></select>
+      <button onclick="openNewProgramModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-3 py-1.5 rounded">+ New Program</button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-6 space-y-6">
+    <!-- Top Metrics -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <div class="text-xs text-slate-400 uppercase">Discovered Assets</div>
+        <div id="metricAssets" class="text-2xl font-bold text-white mt-1">0</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <div class="text-xs text-slate-400 uppercase">Live Endpoints</div>
+        <div id="metricEndpoints" class="text-2xl font-bold text-cyan-400 mt-1">0</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <div class="text-xs text-slate-400 uppercase">Open Hypotheses</div>
+        <div id="metricHypotheses" class="text-2xl font-bold text-amber-400 mt-1">0</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <div class="text-xs text-slate-400 uppercase">Verified Findings</div>
+        <div id="metricVerified" class="text-2xl font-bold text-rose-400 mt-1">0</div>
+      </div>
+    </div>
+
+    <!-- Scan Trigger & Scope Tester -->
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-slate-300 uppercase">Launch Recon Pipeline</h2>
+        <div class="flex gap-2">
+          <input id="seedInput" type="text" placeholder="example.com" class="flex-1 bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm" />
+          <label class="flex items-center gap-1.5 text-xs text-slate-300">
+            <input id="passiveToggle" type="checkbox" checked class="accent-emerald-500" /> Subfinder
+          </label>
+          <button onclick="triggerScan()" class="bg-cyan-600 hover:bg-cyan-500 text-white text-sm px-4 py-1.5 rounded font-medium">Run Scan</button>
+        </div>
+        <div id="scanBanner" class="text-xs text-emerald-400 hidden"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-slate-300 uppercase">Deny-First Scope Validator</h2>
+        <div class="flex gap-2">
+          <input id="scopeTargetInput" type="text" placeholder="admin.example.com" class="flex-1 bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm" />
+          <button onclick="checkScope()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm px-4 py-1.5 rounded">Test Scope</button>
+        </div>
+        <div id="scopeResult" class="text-xs font-mono"></div>
+      </div>
+    </div>
+
+    <!-- Hypotheses & Verification Queue -->
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold text-slate-300 uppercase">Triage Hypotheses & Nuclei Verification</h2>
+        <button onclick="exportMarkdownReport()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1 rounded text-emerald-400">Export Markdown Report</button>
+      </div>
+      <div id="hypothesesList" class="space-y-2 text-sm text-slate-300">Loading...</div>
+    </div>
+
+    <!-- Assets & Diffs Grid -->
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <h2 class="text-sm font-semibold text-slate-300 uppercase mb-3">Discovered Assets & Tech Stack</h2>
+        <div id="assetsList" class="space-y-2 text-xs"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <h2 class="text-sm font-semibold text-slate-300 uppercase mb-3">Attack Surface Diff Timeline</h2>
+        <div id="diffsList" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- Markdown Report Modal/Drawer -->
+    <div id="reportBox" class="hidden bg-slate-900 border border-emerald-700/50 rounded-lg p-4">
+      <div class="flex justify-between items-center mb-2">
+        <span class="text-xs font-semibold text-emerald-400 uppercase">Generated Assessment Report (Markdown)</span>
+        <button onclick="document.getElementById('reportBox').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white">Close</button>
+      </div>
+      <pre id="reportContent" class="bg-slate-950 p-3 rounded text-xs text-slate-200 overflow-x-auto whitespace-pre-wrap"></pre>
+    </div>
+  </main>
+
+  <!-- New Program Modal -->
+  <div id="programModal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-lg max-w-md w-full p-5 space-y-3">
+      <h3 class="text-base font-bold text-white">Register Target Program</h3>
+      <input id="progName" type="text" placeholder="Program Name (e.g. Acme Bug Bounty)" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm" />
+      <input id="progInScope" type="text" placeholder="In-Scope Regex (e.g. ^([a-z0-9-]+\.)*example\.com$)" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm font-mono" />
+      <input id="progOutScope" type="text" placeholder="Out-of-Scope Regex (optional, comma-separated)" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm font-mono" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('programModal').classList.add('hidden')" class="px-3 py-1.5 text-sm text-slate-400">Cancel</button>
+        <button onclick="createProgram()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-1.5 rounded text-sm font-medium">Save Program</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function fetchPrograms() {
+      const res = await fetch('/api/v1/programs');
+      const programs = await res.json();
+      const sel = document.getElementById('programSelect');
+      sel.innerHTML = programs.map(p => `<option value="${p.id}">#${p.id} - ${p.name}</option>`).join('');
+      if (programs.length > 0) loadProgramData();
+    }
+
+    async function loadProgramData() {
+      const pid = document.getElementById('programSelect').value;
+      if (!pid) return;
+
+      const [assets, diffs, hyps] = await Promise.all([
+        fetch(`/api/v1/programs/${pid}/assets`).then(r => r.json()),
+        fetch(`/api/v1/programs/${pid}/diffs`).then(r => r.json()),
+        fetch(`/api/v1/programs/${pid}/hypotheses`).then(r => r.json()),
+      ]);
+
+      document.getElementById('metricAssets').textContent = assets.length;
+      document.getElementById('metricEndpoints').textContent = assets.reduce((acc, a) => acc + a.endpoints.length, 0);
+      document.getElementById('metricHypotheses').textContent = hyps.filter(h => h.status === 'open').length;
+      document.getElementById('metricVerified').textContent = hyps.filter(h => h.status === 'verified').length;
+
+      document.getElementById('assetsList').innerHTML = assets.length === 0
+        ? '<p class="text-slate-500">No assets discovered yet.</p>'
+        : assets.map(a => `
+          <div class="bg-slate-950 border border-slate-800 rounded p-2.5">
+            <div class="flex justify-between font-semibold text-slate-200">
+              <span>${a.hostname}</span>
+              <span class="text-cyan-400">${(a.tech_stack || []).join(', ') || 'No tech tags'}</span>
+            </div>
+            <div class="mt-1 space-y-1 text-slate-400">
+              ${a.endpoints.map(e => `<div>[${e.status_code}] ${e.url}</div>`).join('')}
+            </div>
+          </div>
+        `).join('');
+
+      document.getElementById('diffsList').innerHTML = diffs.length === 0
+        ? '<p class="text-slate-500">No diff events recorded yet.</p>'
+        : diffs.slice(0, 15).map(d => `
+          <div class="bg-slate-950 border border-slate-800 rounded p-2 flex justify-between">
+            <span><span class="text-emerald-400 font-mono">[${d.event_type}]</span> ${d.target}</span>
+            <span class="text-slate-400 font-mono">${d.previous_value ? d.previous_value + ' → ' : ''}${d.new_value || ''}</span>
+          </div>
+        `).join('');
+
+      document.getElementById('hypothesesList').innerHTML = hyps.length === 0
+        ? '<p class="text-slate-500 text-xs">No triage hypotheses generated yet. Run a scan against endpoints with paths or parameters.</p>'
+        : hyps.map(h => `
+          <div class="bg-slate-950 border border-slate-800 rounded p-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div>
+              <div class="font-semibold text-white">
+                <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-amber-300 mr-1">${h.rule_id}</span>
+                ${h.title}
+                <span class="ml-2 text-xs uppercase ${h.status === 'verified' ? 'text-rose-400' : 'text-slate-400'}">[${h.status}]</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">${h.rationale}</p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button onclick="verifyHypothesis(${h.id})" class="bg-rose-600 hover:bg-rose-500 text-white text-xs px-3 py-1.5 rounded font-medium">Verify with Nuclei</button>
+              <button onclick="markFalsePositive(${h.id})" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1.5 rounded">Ignore</button>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    async function triggerScan() {
+      const pid = document.getElementById('programSelect').value;
+      const seed = document.getElementById('seedInput').value.trim();
+      const passive = document.getElementById('passiveToggle').checked;
+      if (!pid || !seed) return;
+
+      const res = await fetch(`/api/v1/programs/${pid}/scan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ seed_targets: [seed], passive_discovery: passive })
+      });
+      const data = await res.json();
+      const banner = document.getElementById('scanBanner');
+      banner.textContent = `Queued scan for ${seed} (passive=${passive}). Refreshing results in 5s...`;
+      banner.classList.remove('hidden');
+      setTimeout(loadProgramData, 5000);
+    }
+
+    async function checkScope() {
+      const pid = Number(document.getElementById('programSelect').value);
+      const target = document.getElementById('scopeTargetInput').value.trim();
+      if (!pid || !target) return;
+
+      const res = await fetch('/api/v1/scope/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ program_id: pid, target })
+      });
+      const data = await res.json();
+      const el = document.getElementById('scopeResult');
+      el.textContent = data.in_scope ? `ALLOWED: ${data.target} is in scope` : `BLOCKED: ${data.target} is out of scope`;
+      el.className = data.in_scope ? 'text-xs font-mono text-emerald-400' : 'text-xs font-mono text-rose-400';
+    }
+
+    async function verifyHypothesis(hid) {
+      await fetch(`/api/v1/hypotheses/${hid}/verify`, { method: 'POST' });
+      loadProgramData();
+    }
+
+    async function markFalsePositive(hid) {
+      await fetch(`/api/v1/hypotheses/${hid}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'false_positive' })
+      });
+      loadProgramData();
+    }
+
+    async function exportMarkdownReport() {
+      const pid = document.getElementById('programSelect').value;
+      if (!pid) return;
+      const md = await fetch(`/api/v1/programs/${pid}/report?format=markdown`).then(r => r.text());
+      document.getElementById('reportContent').textContent = md;
+      document.getElementById('reportBox').classList.remove('hidden');
+    }
+
+    function openNewProgramModal() {
+      document.getElementById('programModal').classList.remove('hidden');
+    }
+
+    async function createProgram() {
+      const name = document.getElementById('progName').value.trim();
+      const inScope = document.getElementById('progInScope').value.trim();
+      const outRaw = document.getElementById('progOutScope').value.trim();
+      if (!name || !inScope) return;
+
+      await fetch('/api/v1/programs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          in_scope_regex: [inScope],
+          out_of_scope_regex: outRaw ? outRaw.split(',').map(s => s.trim()) : []
+        })
+      });
+      document.getElementById('programModal').classList.add('hidden');
+      fetchPrograms();
+    }
+
+    fetchPrograms();
+  </script>
+</body>
+</html>
