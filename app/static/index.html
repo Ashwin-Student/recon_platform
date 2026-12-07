@@ -4,107 +4,229 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Recon & Triage Operations Console</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: #0f172a;
+      --panel-dark: #090d16;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.45;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    h1 { margin: 0; font-size: 1.15rem; color: var(--emerald); letter-spacing: 0.04em; }
+    .subtitle { margin: 0.15rem 0 0; font-size: 0.75rem; color: var(--muted); }
+    main { max-width: 1200px; margin: 0 auto; padding: 1.5rem; display: grid; gap: 1.25rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .metric-label { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 1.65rem; font-weight: 700; margin-top: 0.25rem; }
+    .row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    input, select {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: 0.45rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    input.grow { flex: 1; min-width: 180px; }
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #334155;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-emerald { background: #059669; }
+    .btn-cyan { background: #0891b2; }
+    .btn-rose { background: #e11d48; }
+    .item-box {
+      background: var(--panel-dark);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.65rem 0.8rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.82rem;
+    }
+    .badge {
+      display: inline-block;
+      background: #1e293b;
+      color: #fcd34d;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      margin-right: 0.35rem;
+    }
+    .mono { font-family: monospace; }
+    .text-emerald { color: var(--emerald); }
+    .text-cyan { color: var(--cyan); }
+    .text-amber { color: var(--amber); }
+    .text-rose { color: var(--rose); }
+    .text-muted { color: var(--muted); }
+    .hidden { display: none; }
+    pre {
+      background: var(--panel-dark);
+      border: 1px solid var(--border);
+      padding: 0.85rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-card {
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 440px;
+      padding: 1.25rem;
+      display: grid;
+      gap: 0.75rem;
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <header class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex items-center justify-between">
+<body>
+  <header>
     <div>
-      <h1 class="text-xl font-bold text-emerald-400 tracking-wide">RECON // TRIAGE CONSOLE</h1>
-      <p class="text-xs text-slate-400">Scope-Guardrailed Attack Surface & Vulnerability Verification Engine</p>
+      <h1>RECON // TRIAGE CONSOLE</h1>
+      <p class="subtitle">Scope-Guardrailed Attack Surface &amp; Vulnerability Verification Engine</p>
     </div>
-    <div class="flex items-center gap-3">
-      <select id="programSelect" onchange="loadProgramData()" class="bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm"></select>
-      <button onclick="openNewProgramModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-3 py-1.5 rounded">+ New Program</button>
+    <div class="row">
+      <select id="programSelect" onchange="loadProgramData()"></select>
+      <button class="btn-emerald" onclick="openNewProgramModal()">+ New Program</button>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto p-6 space-y-6">
-    <!-- Top Metrics -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <div class="text-xs text-slate-400 uppercase">Discovered Assets</div>
-        <div id="metricAssets" class="text-2xl font-bold text-white mt-1">0</div>
+  <main>
+    <div class="grid-4">
+      <div class="card">
+        <div class="metric-label">Discovered Assets</div>
+        <div id="metricAssets" class="metric-val">0</div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <div class="text-xs text-slate-400 uppercase">Live Endpoints</div>
-        <div id="metricEndpoints" class="text-2xl font-bold text-cyan-400 mt-1">0</div>
+      <div class="card">
+        <div class="metric-label">Live Endpoints</div>
+        <div id="metricEndpoints" class="metric-val text-cyan">0</div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <div class="text-xs text-slate-400 uppercase">Open Hypotheses</div>
-        <div id="metricHypotheses" class="text-2xl font-bold text-amber-400 mt-1">0</div>
+      <div class="card">
+        <div class="metric-label">Open Hypotheses</div>
+        <div id="metricHypotheses" class="metric-val text-amber">0</div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <div class="text-xs text-slate-400 uppercase">Verified Findings</div>
-        <div id="metricVerified" class="text-2xl font-bold text-rose-400 mt-1">0</div>
+      <div class="card">
+        <div class="metric-label">Verified Findings</div>
+        <div id="metricVerified" class="metric-val text-rose">0</div>
       </div>
     </div>
 
-    <!-- Scan Trigger & Scope Tester -->
-    <div class="grid md:grid-cols-2 gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3">
-        <h2 class="text-sm font-semibold text-slate-300 uppercase">Launch Recon Pipeline</h2>
-        <div class="flex gap-2">
-          <input id="seedInput" type="text" placeholder="example.com" class="flex-1 bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm" />
-          <label class="flex items-center gap-1.5 text-xs text-slate-300">
-            <input id="passiveToggle" type="checkbox" checked class="accent-emerald-500" /> Subfinder
+    <div class="grid-2">
+      <div class="card">
+        <h2>Launch Recon Pipeline</h2>
+        <div class="row">
+          <input id="seedInput" class="grow" type="text" placeholder="example.com" />
+          <label style="font-size:0.78rem;color:var(--muted);">
+            <input id="passiveToggle" type="checkbox" checked /> Subfinder
           </label>
-          <button onclick="triggerScan()" class="bg-cyan-600 hover:bg-cyan-500 text-white text-sm px-4 py-1.5 rounded font-medium">Run Scan</button>
+          <button class="btn-cyan" onclick="triggerScan()">Run Scan</button>
         </div>
-        <div id="scanBanner" class="text-xs text-emerald-400 hidden"></div>
+        <div id="scanBanner" class="text-emerald hidden" style="font-size:0.78rem;margin-top:0.5rem;"></div>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3">
-        <h2 class="text-sm font-semibold text-slate-300 uppercase">Deny-First Scope Validator</h2>
-        <div class="flex gap-2">
-          <input id="scopeTargetInput" type="text" placeholder="admin.example.com" class="flex-1 bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm" />
-          <button onclick="checkScope()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm px-4 py-1.5 rounded">Test Scope</button>
+      <div class="card">
+        <h2>Deny-First Scope Validator</h2>
+        <div class="row">
+          <input id="scopeTargetInput" class="grow" type="text" placeholder="admin.example.com" />
+          <button onclick="checkScope()">Test Scope</button>
         </div>
-        <div id="scopeResult" class="text-xs font-mono"></div>
+        <div id="scopeResult" class="mono" style="font-size:0.78rem;margin-top:0.5rem;"></div>
       </div>
     </div>
 
-    <!-- Hypotheses & Verification Queue -->
-    <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-semibold text-slate-300 uppercase">Triage Hypotheses & Nuclei Verification</h2>
-        <button onclick="exportMarkdownReport()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1 rounded text-emerald-400">Export Markdown Report</button>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:0.75rem;">
+        <h2 style="margin:0;">Triage Hypotheses &amp; Nuclei Verification</h2>
+        <button class="text-emerald" onclick="exportMarkdownReport()">Export Markdown Report</button>
       </div>
-      <div id="hypothesesList" class="space-y-2 text-sm text-slate-300">Loading...</div>
+      <div id="hypothesesList" class="text-muted" style="font-size:0.82rem;">Loading...</div>
     </div>
 
-    <!-- Assets & Diffs Grid -->
-    <div class="grid md:grid-cols-2 gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <h2 class="text-sm font-semibold text-slate-300 uppercase mb-3">Discovered Assets & Tech Stack</h2>
-        <div id="assetsList" class="space-y-2 text-xs"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Discovered Assets &amp; Tech Stack</h2>
+        <div id="assetsList"></div>
       </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <h2 class="text-sm font-semibold text-slate-300 uppercase mb-3">Attack Surface Diff Timeline</h2>
-        <div id="diffsList" class="space-y-2 text-xs"></div>
+      <div class="card">
+        <h2>Attack Surface Diff Timeline</h2>
+        <div id="diffsList"></div>
       </div>
     </div>
 
-    <!-- Markdown Report Modal/Drawer -->
-    <div id="reportBox" class="hidden bg-slate-900 border border-emerald-700/50 rounded-lg p-4">
-      <div class="flex justify-between items-center mb-2">
-        <span class="text-xs font-semibold text-emerald-400 uppercase">Generated Assessment Report (Markdown)</span>
-        <button onclick="document.getElementById('reportBox').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white">Close</button>
+    <div id="reportBox" class="card hidden">
+      <div class="row" style="justify-content:space-between;margin-bottom:0.5rem;">
+        <h2 class="text-emerald" style="margin:0;">Generated Assessment Report (Markdown)</h2>
+        <button onclick="document.getElementById('reportBox').classList.add('hidden')">Close</button>
       </div>
-      <pre id="reportContent" class="bg-slate-950 p-3 rounded text-xs text-slate-200 overflow-x-auto whitespace-pre-wrap"></pre>
+      <pre id="reportContent"></pre>
     </div>
   </main>
 
-  <!-- New Program Modal -->
-  <div id="programModal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-lg max-w-md w-full p-5 space-y-3">
-      <h3 class="text-base font-bold text-white">Register Target Program</h3>
-      <input id="progName" type="text" placeholder="Program Name (e.g. Acme Bug Bounty)" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm" />
-      <input id="progInScope" type="text" placeholder="In-Scope Regex (e.g. ^([a-z0-9-]+\.)*example\.com$)" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm font-mono" />
-      <input id="progOutScope" type="text" placeholder="Out-of-Scope Regex (optional, comma-separated)" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm font-mono" />
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="document.getElementById('programModal').classList.add('hidden')" class="px-3 py-1.5 text-sm text-slate-400">Cancel</button>
-        <button onclick="createProgram()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-1.5 rounded text-sm font-medium">Save Program</button>
+  <div id="programModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 style="margin:0;font-size:1rem;">Register Target Program</h3>
+      <input id="progName" type="text" placeholder="Program Name (e.g. Acme Bug Bounty)" />
+      <input id="progInScope" class="mono" type="text" placeholder="In-Scope Regex (e.g. ^([a-z0-9-]+\.)*example\.com$)" />
+      <input id="progOutScope" class="mono" type="text" placeholder="Out-of-Scope Regex (optional, comma-separated)" />
+      <div class="row" style="justify-content:flex-end;">
+        <button onclick="document.getElementById('programModal').classList.add('hidden')">Cancel</button>
+        <button class="btn-emerald" onclick="createProgram()">Save Program</button>
       </div>
     </div>
   </div>
@@ -134,43 +256,43 @@
       document.getElementById('metricVerified').textContent = hyps.filter(h => h.status === 'verified').length;
 
       document.getElementById('assetsList').innerHTML = assets.length === 0
-        ? '<p class="text-slate-500">No assets discovered yet.</p>'
+        ? '<p class="text-muted">No assets discovered yet.</p>'
         : assets.map(a => `
-          <div class="bg-slate-950 border border-slate-800 rounded p-2.5">
-            <div class="flex justify-between font-semibold text-slate-200">
+          <div class="item-box">
+            <div class="row" style="justify-content:space-between;font-weight:600;">
               <span>${a.hostname}</span>
-              <span class="text-cyan-400">${(a.tech_stack || []).join(', ') || 'No tech tags'}</span>
+              <span class="text-cyan">${(a.tech_stack || []).join(', ') || 'No tech tags'}</span>
             </div>
-            <div class="mt-1 space-y-1 text-slate-400">
+            <div class="text-muted" style="margin-top:0.35rem;font-size:0.78rem;">
               ${a.endpoints.map(e => `<div>[${e.status_code}] ${e.url}</div>`).join('')}
             </div>
           </div>
         `).join('');
 
       document.getElementById('diffsList').innerHTML = diffs.length === 0
-        ? '<p class="text-slate-500">No diff events recorded yet.</p>'
+        ? '<p class="text-muted">No diff events recorded yet.</p>'
         : diffs.slice(0, 15).map(d => `
-          <div class="bg-slate-950 border border-slate-800 rounded p-2 flex justify-between">
-            <span><span class="text-emerald-400 font-mono">[${d.event_type}]</span> ${d.target}</span>
-            <span class="text-slate-400 font-mono">${d.previous_value ? d.previous_value + ' → ' : ''}${d.new_value || ''}</span>
+          <div class="item-box row" style="justify-content:space-between;">
+            <span><span class="text-emerald mono">[${d.event_type}]</span> ${d.target}</span>
+            <span class="text-muted mono">${d.previous_value ? d.previous_value + ' -> ' : ''}${d.new_value || ''}</span>
           </div>
         `).join('');
 
       document.getElementById('hypothesesList').innerHTML = hyps.length === 0
-        ? '<p class="text-slate-500 text-xs">No triage hypotheses generated yet. Run a scan against endpoints with paths or parameters.</p>'
+        ? '<p class="text-muted">No triage hypotheses generated yet. Run a scan against endpoints with paths or parameters.</p>'
         : hyps.map(h => `
-          <div class="bg-slate-950 border border-slate-800 rounded p-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div class="item-box row" style="justify-content:space-between;">
             <div>
-              <div class="font-semibold text-white">
-                <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-amber-300 mr-1">${h.rule_id}</span>
+              <div style="font-weight:600;">
+                <span class="badge">${h.rule_id}</span>
                 ${h.title}
-                <span class="ml-2 text-xs uppercase ${h.status === 'verified' ? 'text-rose-400' : 'text-slate-400'}">[${h.status}]</span>
+                <span class="${h.status === 'verified' ? 'text-rose' : 'text-muted'}" style="margin-left:0.4rem;font-size:0.75rem;text-transform:uppercase;">[${h.status}]</span>
               </div>
-              <p class="text-xs text-slate-400 mt-1">${h.rationale}</p>
+              <div class="text-muted" style="font-size:0.78rem;margin-top:0.25rem;">${h.rationale}</div>
             </div>
-            <div class="flex gap-2 shrink-0">
-              <button onclick="verifyHypothesis(${h.id})" class="bg-rose-600 hover:bg-rose-500 text-white text-xs px-3 py-1.5 rounded font-medium">Verify with Nuclei</button>
-              <button onclick="markFalsePositive(${h.id})" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1.5 rounded">Ignore</button>
+            <div class="row">
+              <button class="btn-rose" onclick="verifyHypothesis(${h.id})">Verify with Nuclei</button>
+              <button onclick="markFalsePositive(${h.id})">Ignore</button>
             </div>
           </div>
         `).join('');
@@ -182,12 +304,11 @@
       const passive = document.getElementById('passiveToggle').checked;
       if (!pid || !seed) return;
 
-      const res = await fetch(`/api/v1/programs/${pid}/scan`, {
+      await fetch(`/api/v1/programs/${pid}/scan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ seed_targets: [seed], passive_discovery: passive })
       });
-      const data = await res.json();
       const banner = document.getElementById('scanBanner');
       banner.textContent = `Queued scan for ${seed} (passive=${passive}). Refreshing results in 5s...`;
       banner.classList.remove('hidden');
@@ -207,7 +328,7 @@
       const data = await res.json();
       const el = document.getElementById('scopeResult');
       el.textContent = data.in_scope ? `ALLOWED: ${data.target} is in scope` : `BLOCKED: ${data.target} is out of scope`;
-      el.className = data.in_scope ? 'text-xs font-mono text-emerald-400' : 'text-xs font-mono text-rose-400';
+      el.className = data.in_scope ? 'mono text-emerald' : 'mono text-rose';
     }
 
     async function verifyHypothesis(hid) {
