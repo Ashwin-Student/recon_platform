@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 from datetime import datetime
 
 class ProgramCreate(BaseModel):
@@ -23,3 +23,31 @@ class ScopeCheckRequest(BaseModel):
 class ScopeCheckResponse(BaseModel):
     target: str
     in_scope: bool
+
+class ScanTriggerRequest(BaseModel):
+    seed_targets: List[str] = Field(..., min_length=1)
+    passive_discovery: bool = True
+
+class EndpointResponse(BaseModel):
+    id: int
+    url: str
+    method: str
+    params: List[str]
+    status_code: Optional[int]
+    response_hash: Optional[str]
+    last_checked: datetime
+
+    class Config:
+        from_attributes = True
+
+class AssetResponse(BaseModel):
+    id: int
+    hostname: str
+    ip_address: Optional[str]
+    tech_stack: List[str]
+    first_seen: datetime
+    last_seen: datetime
+    endpoints: List[EndpointResponse] = []
+
+    class Config:
+        from_attributes = True
