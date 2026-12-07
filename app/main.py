@@ -178,3 +178,16 @@ def list_hypothesis_verifications(hypothesis_id: int, db: Session = Depends(get_
     if not hyp:
         raise HTTPException(status_code=404, detail="Hypothesis not found")
     return db.query(models.VerificationRun).filter(models.VerificationRun.hypothesis_id == hypothesis_id).all()
+
+from fastapi.responses import PlainTextResponse
+from app.core.reporter import build_program_report_data, render_markdown_report
+
+@app.get("/api/v1/programs/{program_id}/report")
+def export_program_report(program_id: int, format: str = "json", db: Session = Depends(get_db)):
+    program = db.query(models.Program).filter(models.Program.id == program_id).first()
+    if not program:
+        raise HTTPException(status_code=404, detail="Program not found")
+    report_data = build_program_report_data(db, program)
+    if format.lower() in ("md", "markdown"):
+        return PlainTextResponse(content=render_markdown_report(report_data), media_type="text/markdown")
+    return report_data
